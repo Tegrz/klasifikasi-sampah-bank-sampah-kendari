@@ -1,6 +1,7 @@
 import os
 import cv2
 import joblib
+import gdown
 import numpy as np
 import streamlit as st
 from skimage.feature import hog
@@ -11,20 +12,47 @@ st.set_page_config(
     layout="centered"
 )
 
-# Memuat model yang sudah dilatih.
 folder_model = "MODEL"
-model_svm = joblib.load(os.path.join(folder_model, "model_svm.pkl"))
-model_rf = joblib.load(os.path.join(folder_model, "model_random_forest.pkl"))
+os.makedirs(folder_model, exist_ok=True)
+
+model_files = {
+    "model_svm.pkl": "1v194f8oHDj1NC1uGks4-xKDXop1MndkP",
+    "model_random_forest.pkl": "1TcjOSxXghheFsuYoXTkTR00WBss9ArPU"
+}
+
+for nama_file, file_id in model_files.items():
+    path_model = os.path.join(folder_model, nama_file)
+
+    if not os.path.exists(path_model):
+        with st.spinner(f"Mengunduh {nama_file}..."):
+            hasil = gdown.download(
+                f"https://drive.google.com/uc?id={file_id}",
+                path_model,
+                quiet=False
+            )
+            if hasil is None:
+                st.error(f"Gagal mengunduh {nama_file}.")
+                st.stop()
+
+try:
+    model_svm = joblib.load(
+        os.path.join(folder_model, "model_svm.pkl")
+    )
+    model_rf = joblib.load(
+        os.path.join(folder_model, "model_random_forest.pkl")
+    )
+except Exception as error:
+    st.error(f"Gagal memuat model: {error}")
+    st.stop()
+
 
 def ekstraksi_fitur_gambar(gambar_bytes):
-    # Mengubah byte hasil upload menjadi array gambar OpenCV.
     gambar_array = np.frombuffer(gambar_bytes, np.uint8)
     gambar = cv2.imdecode(gambar_array, cv2.IMREAD_COLOR)
 
     if gambar is None:
         raise ValueError("Gambar tidak dapat dibaca.")
 
-    # Preprocessing harus sama dengan proses training.
     gambar = cv2.resize(gambar, (128, 128))
     abu = cv2.cvtColor(gambar, cv2.COLOR_BGR2GRAY)
 
@@ -37,17 +65,23 @@ def ekstraksi_fitur_gambar(gambar_bytes):
     )
 
     fitur_warna = []
+
     for channel in range(3):
         histogram = cv2.calcHist(
             [gambar], [channel], None, [32], [0, 256]
         )
         fitur_warna.extend(histogram.flatten())
 
-    fitur = np.concatenate([fitur_hog, fitur_warna]).astype(np.float32)
+    fitur = np.concatenate(
+        [fitur_hog, fitur_warna]
+    ).astype(np.float32)
+
     return fitur.reshape(1, -1)
+
 
 st.title("♻️ Sistem Klasifikasi Sampah Daur Ulang")
 st.write("Bank Sampah Kota Kendari")
+
 st.info(
     "Aplikasi prototipe untuk mengklasifikasikan gambar "
     "menggunakan SVM dan Random Forest."
@@ -72,13 +106,14 @@ if file_gambar is not None:
         hasil_rf = model_rf.predict(fitur)[0]
 
         st.subheader("Hasil Klasifikasi")
+
         kolom1, kolom2 = st.columns(2)
 
         with kolom1:
-            st.metric("Prediksi SVM", hasil_svm)
+            st.metric("Prediksi SVM", str(hasil_svm))
 
         with kolom2:
-            st.metric("Prediksi Random Forest", hasil_rf)
+            st.metric("Prediksi Random Forest", str(hasil_rf))
 
     except Exception as error:
         st.error(f"Terjadi kesalahan saat memproses gambar: {error}")
