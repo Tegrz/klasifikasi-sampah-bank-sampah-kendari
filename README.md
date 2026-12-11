@@ -4,9 +4,15 @@
 
 ## Deskripsi Proyek
 
-Proyek ini merupakan sistem klasifikasi gambar sampah daur ulang yang dikembangkan untuk membantu mengenali jenis sampah berdasarkan citra gambar.
+Proyek ini merupakan prototipe sistem klasifikasi gambar sampah daur ulang yang dikembangkan untuk membantu mengenali jenis sampah berdasarkan citra digital.
 
-Sistem menggunakan dua algoritma Machine Learning, yaitu **Support Vector Machine (SVM)** dan **Random Forest**. Selain itu, proyek ini dilengkapi dengan prototipe sistem pakar menggunakan metode Forward Chaining dan Certainty Factor.
+Sistem menggunakan dua algoritma Machine Learning, yaitu **Support Vector Machine (SVM)** dan **Random Forest**. Proyek ini juga dilengkapi prototipe sistem pakar menggunakan metode Forward Chaining dan Certainty Factor.
+
+## Demo Aplikasi
+
+Aplikasi dapat diakses melalui Streamlit Community Cloud:
+
+**[Buka Aplikasi Klasifikasi Sampah](https://klasifikasi-sampah-bank-sampah-kendari-jrenhf8yeejzhfb2urt7st.streamlit.app/)**
 
 ## Kategori Sampah
 
@@ -21,7 +27,7 @@ Sistem mengklasifikasikan lima kategori sampah:
 ## Metode yang Digunakan
 
 - **SVM:** Algoritma klasifikasi berbasis Support Vector Machine.
-- **Random Forest:** Algoritma klasifikasi berbasis kumpulan decision tree.
+- **Random Forest:** Algoritma klasifikasi menggunakan kumpulan decision tree.
 - **HOG:** Ekstraksi fitur bentuk dan tekstur gambar.
 - **Color Histogram:** Ekstraksi fitur warna.
 - **Forward Chaining:** Penarikan kesimpulan berdasarkan aturan.
@@ -33,13 +39,11 @@ Dataset yang digunakan:
 
 João Alves (2026), *Recyclable Waste Image Dataset*, Mendeley Data, Version 1.
 
-Sumber: https://data.mendeley.com/datasets/h5pxbsdz4m/1
+- Sumber: https://data.mendeley.com/datasets/h5pxbsdz4m/1
+- DOI: 10.17632/h5pxbsdz4m.1
+- Lisensi: CC BY 4.0
 
-DOI: 10.17632/h5pxbsdz4m.1
-
-Lisensi: CC BY 4.0.
-
-Dataset terdiri dari lima kategori gambar sampah dan dibagi menjadi data latih serta data uji.
+Dataset terdiri dari lima kategori gambar sampah yang dibagi menjadi data latih dan data uji.
 
 ## Teknologi
 
@@ -51,20 +55,32 @@ Dataset terdiri dari lima kategori gambar sampah dan dibagi menjadi data latih s
 - Streamlit
 - NumPy
 - Pandas
+- Joblib
 
 ## Struktur Proyek
 
 ```text
 klasifikasi-sampah-bank-sampah-kendari/
-├── Training_AI_Klasifikasi_Sampah_Rapi.ipynb
+├── Training_AI_Klasifikasi_Sampah.ipynb
 ├── app.py
 ├── README.md
 ├── requirements.txt
+├── .gitignore
 ├── MODEL/
-│   ├── model_svm.pkl
-│   └── model_random_forest.pkl
+│   └── .gitkeep
 └── dokumentasi/
+    ├── README.md
+    ├── halaman_utama.png
+    ├── upload_gambar.png
+    ├── hasil_klasifikasi.png
+    └── aplikasi_online.png
 ```
+
+## Model Machine Learning
+
+File model SVM dan Random Forest disimpan di Google Drive karena ukuran file terlalu besar untuk diunggah langsung ke repository GitHub.
+
+Aplikasi akan mengunduh kedua model secara otomatis ketika dijalankan.
 
 ## Menjalankan Aplikasi
 
@@ -80,7 +96,7 @@ Jalankan aplikasi:
 streamlit run app.py
 ```
 
-Pastikan file model tersedia pada folder `MODEL`.
+Model akan diunduh secara otomatis dari Google Drive ketika aplikasi dijalankan.
 
 ## Tujuan
 
@@ -93,4 +109,4 @@ AI generatif digunakan sebagai alat bantu dalam proses pembelajaran, penyusunan 
 ---
 
 **Proyek UAS Kecerdasan Buatan**  
-Bank Sampah Kota Kendari
+**Bank Sampah Kota Kendari**
