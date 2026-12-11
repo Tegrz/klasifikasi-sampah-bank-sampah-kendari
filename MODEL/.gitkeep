@@ -1,1 +1,3 @@
-
+Folder MODEL digunakan untuk menyimpan file model klasifikasi.
+File model_svm.pkl dan model_random_forest.pkl akan diunduh
+secara otomatis dari Google Drive ketika aplikasi dijalankan.
