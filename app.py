@@ -127,7 +127,7 @@ if file_gambar is not None:
             file_gambar.getvalue()
         )
 
-        # Prediksi menggunakan kedua model
+        # Prediksi kedua model
         hasil_svm = model_svm.predict(fitur)[0]
         hasil_rf = model_rf.predict(fitur)[0]
 
@@ -135,45 +135,16 @@ if file_gambar is not None:
         probabilitas = model_rf.predict_proba(fitur)[0]
         keyakinan = np.max(probabilitas)
 
-        # Ambang keyakinan awal
+        # Ambang keyakinan
         batas_keyakinan = 0.60
 
-        # Menampilkan hasil klasifikasi
-        st.subheader("Hasil Klasifikasi")
-
-        kolom1, kolom2 = st.columns(2)
-
-        with kolom1:
-            st.metric(
-                "Prediksi SVM",
-                str(hasil_svm)
-            )
-
-        with kolom2:
-            st.metric(
-                "Prediksi Random Forest",
-                str(hasil_rf)
-            )
-
-        # Menampilkan detail probabilitas setiap kelas
-        st.subheader("Detail Probabilitas Random Forest")
-
-        for nama_kelas, nilai in zip(
-            model_rf.classes_, probabilitas
-        ):
-            st.write(f"{nama_kelas}: {nilai:.2%}")
-
-            st.progress(float(nilai))
-
-        st.write(
-            f"Keyakinan tertinggi: {keyakinan:.2%}"
-        )
-
-        # Memeriksa kesesuaian hasil kedua model
+        # Pemeriksaan hasil klasifikasi
         if (
             hasil_svm == hasil_rf
             and keyakinan >= batas_keyakinan
         ):
+
+            st.subheader("Hasil Klasifikasi")
 
             st.success(
                 f"Jenis sampah teridentifikasi: {hasil_svm}"
@@ -181,12 +152,10 @@ if file_gambar is not None:
 
         else:
 
-            st.warning(
-                "Sampah tidak dapat diidentifikasi."
-            )
+            st.subheader("Hasil Klasifikasi")
 
-            st.write(
-                "Gambar tidak memenuhi kriteria identifikasi."
+            st.warning(
+                "Gambar tidak dapat diidentifikasi."
             )
 
     except Exception as error:
