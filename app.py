@@ -8,7 +8,7 @@ import streamlit as st
 from skimage.feature import hog
 
 # ==========================================
-# 1. KONFIGURASI APLIKASI
+# KONFIGURASI HALAMAN
 # ==========================================
 
 st.set_page_config(
@@ -18,7 +18,7 @@ st.set_page_config(
 )
 
 # ==========================================
-# 2. DOWNLOAD DAN MEMUAT MODEL
+# DOWNLOAD MODEL
 # ==========================================
 
 folder_model = "MODEL"
@@ -37,22 +37,22 @@ for nama_file, file_id in model_files.items():
 
         with st.spinner(f"Mengunduh {nama_file}..."):
 
-            try:
-                hasil = gdown.download(
-                    f"https://drive.google.com/uc?id={file_id}",
-                    path_model,
-                    quiet=False
-                )
+            hasil = gdown.download(
+                f"https://drive.google.com/uc?id={file_id}",
+                path_model,
+                quiet=False
+            )
 
-                if hasil is None:
-                    st.error(f"Gagal mengunduh {nama_file}.")
-                    st.stop()
-
-            except Exception as error:
-                st.error(f"Gagal mengunduh model: {error}")
+            if hasil is None:
+                st.error(f"Gagal mengunduh {nama_file}.")
                 st.stop()
 
+# ==========================================
+# MEMUAT MODEL
+# ==========================================
+
 try:
+
     model_svm = joblib.load(
         os.path.join(folder_model, "model_svm.pkl")
     )
@@ -62,67 +62,15 @@ try:
     )
 
 except Exception as error:
+
     st.error(f"Gagal memuat model: {error}")
     st.stop()
 
-
 # ==========================================
-# 3. EKSTRAKSI FITUR GAMBAR
+# EKSTRAKSI FITUR GAMBAR
 # ==========================================
 
 def ekstraksi_fitur_gambar(gambar_bytes):
-
-    gambar_array = np.frombuffer(gambar_bytes, np.uint8)
-
-    gambar = cv2.imdecode(
-        gambar_array,
-        cv2.IMREAD_COLOR
-    )
-
-    if gambar is None:
-        raise ValueError("Gambar tidak dapat dibaca.")
-
-    gambar = cv2.resize(gambar, (128, 128))
-
-    abu = cv2.cvtColor(
-        gambar,
-        cv2.COLOR_BGR2GRAY
-    )
-
-    fitur_hog = hog(
-        abu,
-        orientations=9,
-        pixels_per_cell=(8, 8),
-        cells_per_block=(2, 2),
-        feature_vector=True
-    )
-
-    fitur_warna = []
-
-    for channel in range(3):
-
-        histogram = cv2.calcHist(
-            [gambar],
-            [channel],
-            None,
-            [32],
-            [0, 256]
-        )
-
-        fitur_warna.extend(histogram.flatten())
-
-    fitur = np.concatenate(
-        [fitur_hog, fitur_warna]
-    ).astype(np.float32)
-
-    return fitur.reshape(1, -1)
-
-
-# ==========================================
-# 4. DETEKSI WAJAH
-# ==========================================
-
-def deteksi_wajah(gambar_bytes):
 
     gambar_array = np.frombuffer(
         gambar_bytes,
@@ -137,31 +85,54 @@ def deteksi_wajah(gambar_bytes):
     if gambar is None:
         raise ValueError("Gambar tidak dapat dibaca.")
 
+    # Resize gambar
+    gambar = cv2.resize(
+        gambar,
+        (128, 128)
+    )
+
+    # Konversi ke grayscale
     abu = cv2.cvtColor(
         gambar,
         cv2.COLOR_BGR2GRAY
     )
 
-    detektor = cv2.CascadeClassifier(
-        cv2.data.haarcascades +
-        "haarcascade_frontalface_default.xml"
-    )
-
-    if detektor.empty():
-        raise RuntimeError("Detektor wajah gagal dimuat.")
-
-    wajah = detektor.detectMultiScale(
+    # Ekstraksi fitur HOG
+    fitur_hog = hog(
         abu,
-        scaleFactor=1.1,
-        minNeighbors=5,
-        minSize=(40, 40)
+        orientations=9,
+        pixels_per_cell=(8, 8),
+        cells_per_block=(2, 2),
+        feature_vector=True
     )
 
-    return len(wajah) > 0
+    # Ekstraksi histogram warna
+    fitur_warna = []
 
+    for channel in range(3):
+
+        histogram = cv2.calcHist(
+            [gambar],
+            [channel],
+            None,
+            [32],
+            [0, 256]
+        )
+
+        fitur_warna.extend(
+            histogram.flatten()
+        )
+
+    # Gabungkan seluruh fitur
+    fitur = np.concatenate([
+        fitur_hog,
+        fitur_warna
+    ]).astype(np.float32)
+
+    return fitur.reshape(1, -1)
 
 # ==========================================
-# 5. TAMPILAN APLIKASI
+# TAMPILAN APLIKASI
 # ==========================================
 
 st.title("♻️ Sistem Klasifikasi Sampah Daur Ulang")
@@ -170,17 +141,21 @@ st.write("Bank Sampah Kota Kendari")
 
 st.info(
     "Aplikasi prototipe untuk mengklasifikasikan "
-    "gambar sampah menggunakan SVM dan Random Forest."
+    "sampah daur ulang menggunakan algoritma "
+    "Support Vector Machine dan Random Forest."
 )
+
+# ==========================================
+# UPLOAD GAMBAR
+# ==========================================
 
 file_gambar = st.file_uploader(
     "Unggah foto sampah",
     type=["jpg", "jpeg", "png"]
 )
 
-
 # ==========================================
-# 6. PROSES KLASIFIKASI
+# PROSES KLASIFIKASI
 # ==========================================
 
 if file_gambar is not None:
@@ -195,17 +170,7 @@ if file_gambar is not None:
 
     try:
 
-        st.subheader("Hasil Klasifikasi")
-
-        # Pemeriksaan gambar wajah
-        if deteksi_wajah(gambar_bytes):
-
-            st.warning(
-                "Gambar tidak dapat diidentifikasi "
-                "sebagai sampah daur ulang."
-            )
-
-        else:
+        with st.spinner("Sedang menganalisis gambar..."):
 
             # Ekstraksi fitur
             fitur = ekstraksi_fitur_gambar(
@@ -213,23 +178,60 @@ if file_gambar is not None:
             )
 
             # Prediksi SVM
-            hasil_svm = model_svm.predict(fitur)[0]
+            hasil_svm = model_svm.predict(
+                fitur
+            )[0]
 
             # Prediksi Random Forest
-            hasil_rf = model_rf.predict(fitur)[0]
+            hasil_rf = model_rf.predict(
+                fitur
+            )[0]
 
-            # Membandingkan hasil kedua model
-            if hasil_svm == hasil_rf:
+            # Probabilitas Random Forest
+            probabilitas = model_rf.predict_proba(
+                fitur
+            )[0]
 
-                st.success(
-                    f"Jenis sampah teridentifikasi: {hasil_rf}"
-                )
+            keyakinan = np.max(probabilitas)
 
-            else:
+            kelas_model = model_rf.classes_[
+                np.argmax(probabilitas)
+            ]
 
-                st.warning(
-                    "Gambar tidak dapat diidentifikasi "
-                    "dengan yakin karena hasil kedua model berbeda."
+        # ==================================
+        # HASIL KLASIFIKASI
+        # ==================================
+
+        st.subheader("Hasil Klasifikasi")
+
+        st.success(
+            f"Jenis sampah terprediksi: {kelas_model}"
+        )
+
+        st.write(
+            f"Keyakinan Random Forest: "
+            f"{keyakinan * 100:.2f}%"
+        )
+
+        # ==================================
+        # DIAGNOSTIK MODEL
+        # ==================================
+
+        with st.expander("Lihat hasil analisis model"):
+
+            st.write("Prediksi SVM:", hasil_svm)
+
+            st.write("Prediksi Random Forest:", hasil_rf)
+
+            st.write("Probabilitas setiap kelas:")
+
+            for nama_kelas, nilai in zip(
+                model_rf.classes_,
+                probabilitas
+            ):
+
+                st.write(
+                    f"{nama_kelas}: {nilai * 100:.2f}%"
                 )
 
     except Exception as error:
@@ -237,3 +239,14 @@ if file_gambar is not None:
         st.error(
             f"Terjadi kesalahan saat memproses gambar: {error}"
         )
+
+# ==========================================
+# INFORMASI APLIKASI
+# ==========================================
+
+st.divider()
+
+st.caption(
+    "Sistem Klasifikasi Sampah Daur Ulang "
+    "| Bank Sampah Kota Kendari"
+)
