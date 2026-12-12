@@ -12,7 +12,7 @@ Sistem menggunakan dua algoritma Machine Learning, yaitu **Support Vector Machin
 
 Aplikasi dapat diakses melalui Streamlit Community Cloud:
 
-**[Buka Aplikasi Klasifikasi Sampah](https://klasifikasi-sampah-bank-sampah-kendari-jrenhf8yeejzhfb2urt7st.streamlit.app/)**
+**[Buka Aplikasi Klasifikasi Sampah]([https://klasifikasi-sampah-bank-sampah-kendari-jrenhf8yeejzhfb2urt7st.streamlit.app/](https://klasifikasi-sampah-bank-sampah-kendari-gxld5qmyyydcbytzppshef.streamlit.app/))**
 
 ## Kategori Sampah
 
