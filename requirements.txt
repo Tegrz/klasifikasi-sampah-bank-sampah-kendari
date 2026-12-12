@@ -6,4 +6,4 @@ scikit-learn==1.6.1
 scikit-image==0.25.2
 joblib==1.6.0
 Pillow
-gdown
+gdown>=6.0
