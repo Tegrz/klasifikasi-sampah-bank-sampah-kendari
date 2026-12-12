@@ -1,3 +1,4 @@
+
 import os
 import cv2
 import joblib
@@ -11,6 +12,10 @@ st.set_page_config(
     page_icon="♻️",
     layout="centered"
 )
+
+# ==========================================
+# 1. DOWNLOAD DAN MEMUAT MODEL
+# ==========================================
 
 folder_model = "MODEL"
 os.makedirs(folder_model, exist_ok=True)
@@ -30,6 +35,7 @@ for nama_file, file_id in model_files.items():
                 path_model,
                 quiet=False
             )
+
             if hasil is None:
                 st.error(f"Gagal mengunduh {nama_file}.")
                 st.stop()
@@ -38,13 +44,19 @@ try:
     model_svm = joblib.load(
         os.path.join(folder_model, "model_svm.pkl")
     )
+
     model_rf = joblib.load(
         os.path.join(folder_model, "model_random_forest.pkl")
     )
+
 except Exception as error:
     st.error(f"Gagal memuat model: {error}")
     st.stop()
 
+
+# ==========================================
+# 2. EKSTRAKSI FITUR GAMBAR
+# ==========================================
 
 def ekstraksi_fitur_gambar(gambar_bytes):
     gambar_array = np.frombuffer(gambar_bytes, np.uint8)
@@ -70,6 +82,7 @@ def ekstraksi_fitur_gambar(gambar_bytes):
         histogram = cv2.calcHist(
             [gambar], [channel], None, [32], [0, 256]
         )
+
         fitur_warna.extend(histogram.flatten())
 
     fitur = np.concatenate(
@@ -78,6 +91,10 @@ def ekstraksi_fitur_gambar(gambar_bytes):
 
     return fitur.reshape(1, -1)
 
+
+# ==========================================
+# 3. TAMPILAN APLIKASI
+# ==========================================
 
 st.title("♻️ Sistem Klasifikasi Sampah Daur Ulang")
 st.write("Bank Sampah Kota Kendari")
@@ -92,7 +109,13 @@ file_gambar = st.file_uploader(
     type=["jpg", "jpeg", "png"]
 )
 
+
+# ==========================================
+# 4. PROSES KLASIFIKASI
+# ==========================================
+
 if file_gambar is not None:
+
     st.image(
         file_gambar,
         caption="Foto sampah yang diunggah",
@@ -100,20 +123,62 @@ if file_gambar is not None:
     )
 
     try:
-        fitur = ekstraksi_fitur_gambar(file_gambar.getvalue())
+        fitur = ekstraksi_fitur_gambar(
+            file_gambar.getvalue()
+        )
 
+        # Prediksi menggunakan kedua model
         hasil_svm = model_svm.predict(fitur)[0]
         hasil_rf = model_rf.predict(fitur)[0]
+
+        # Mengambil probabilitas Random Forest
+        probabilitas = model_rf.predict_proba(fitur)[0]
+        keyakinan = np.max(probabilitas)
+
+        # Ambang keyakinan awal
+        batas_keyakinan = 0.60
 
         st.subheader("Hasil Klasifikasi")
 
         kolom1, kolom2 = st.columns(2)
 
         with kolom1:
-            st.metric("Prediksi SVM", str(hasil_svm))
+            st.metric(
+                "Prediksi SVM",
+                str(hasil_svm)
+            )
 
         with kolom2:
-            st.metric("Prediksi Random Forest", str(hasil_rf))
+            st.metric(
+                "Prediksi Random Forest",
+                str(hasil_rf)
+            )
+
+        # Memeriksa kesesuaian hasil kedua model
+        if (
+            hasil_svm == hasil_rf
+            and keyakinan >= batas_keyakinan
+        ):
+
+            st.success(
+                f"Jenis sampah teridentifikasi: {hasil_svm}"
+            )
+
+            st.write(
+                f"Tingkat keyakinan Random Forest: {keyakinan:.2%}"
+            )
+
+        else:
+
+            st.warning(
+                "Sampah tidak dapat diidentifikasi."
+            )
+
+            st.write(
+                "Gambar tidak memenuhi kriteria identifikasi."
+            )
 
     except Exception as error:
-        st.error(f"Terjadi kesalahan saat memproses gambar: {error}")
+        st.error(
+            f"Terjadi kesalahan saat memproses gambar: {error}"
+        )
