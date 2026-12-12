@@ -138,6 +138,7 @@ if file_gambar is not None:
         # Ambang keyakinan awal
         batas_keyakinan = 0.60
 
+        # Menampilkan hasil klasifikasi
         st.subheader("Hasil Klasifikasi")
 
         kolom1, kolom2 = st.columns(2)
@@ -154,6 +155,20 @@ if file_gambar is not None:
                 str(hasil_rf)
             )
 
+        # Menampilkan detail probabilitas setiap kelas
+        st.subheader("Detail Probabilitas Random Forest")
+
+        for nama_kelas, nilai in zip(
+            model_rf.classes_, probabilitas
+        ):
+            st.write(f"{nama_kelas}: {nilai:.2%}")
+
+            st.progress(float(nilai))
+
+        st.write(
+            f"Keyakinan tertinggi: {keyakinan:.2%}"
+        )
+
         # Memeriksa kesesuaian hasil kedua model
         if (
             hasil_svm == hasil_rf
@@ -162,10 +177,6 @@ if file_gambar is not None:
 
             st.success(
                 f"Jenis sampah teridentifikasi: {hasil_svm}"
-            )
-
-            st.write(
-                f"Tingkat keyakinan Random Forest: {keyakinan:.2%}"
             )
 
         else:
