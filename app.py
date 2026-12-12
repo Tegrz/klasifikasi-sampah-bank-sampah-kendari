@@ -127,32 +127,26 @@ if file_gambar is not None:
             file_gambar.getvalue()
         )
 
-        # Prediksi kedua model
-        hasil_svm = model_svm.predict(fitur)[0]
+        # Prediksi Random Forest
         hasil_rf = model_rf.predict(fitur)[0]
 
         # Mengambil probabilitas Random Forest
         probabilitas = model_rf.predict_proba(fitur)[0]
         keyakinan = np.max(probabilitas)
 
-        # Ambang keyakinan
-        batas_keyakinan = 0.60
+        # Ambang keyakinan awal
+        batas_keyakinan = 0.30
+
+        st.subheader("Hasil Klasifikasi")
 
         # Pemeriksaan hasil klasifikasi
-        if (
-            hasil_svm == hasil_rf
-            and keyakinan >= batas_keyakinan
-        ):
-
-            st.subheader("Hasil Klasifikasi")
+        if keyakinan >= batas_keyakinan:
 
             st.success(
-                f"Jenis sampah teridentifikasi: {hasil_svm}"
+                f"Jenis sampah teridentifikasi: {hasil_rf}"
             )
 
         else:
-
-            st.subheader("Hasil Klasifikasi")
 
             st.warning(
                 "Gambar tidak dapat diidentifikasi."
