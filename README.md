@@ -102,6 +102,18 @@ Model akan diunduh secara otomatis dari Google Drive ketika aplikasi dijalankan.
 
 Mengembangkan prototipe sistem klasifikasi sampah daur ulang berbasis citra digital sebagai pendukung pengenalan jenis sampah pada konteks Bank Sampah Kota Kendari.
 
+## Kontribusi terhadap Sustainable Development Goals (SDGs)
+
+Proyek ini memiliki keterkaitan dengan dua tujuan Sustainable Development Goals (SDGs), yaitu:
+
+- **SDG 11: Kota dan Permukiman yang Berkelanjutan (Sustainable Cities and Communities)**  
+  Proyek ini mendukung upaya pengelolaan sampah perkotaan melalui pengembangan prototipe sistem yang membantu proses identifikasi awal sampah daur ulang berdasarkan citra digital.
+
+- **SDG 12: Konsumsi dan Produksi yang Bertanggung Jawab (Responsible Consumption and Production)**  
+  Proyek ini mendukung proses pemilahan material berdasarkan kategori sampah sehingga dapat membantu memberikan informasi awal mengenai bahan yang berpotensi didaur ulang.
+
+Kontribusi tersebut masih berada pada tahap pengembangan prototipe sistem dan belum menunjukkan dampak langsung terhadap pengurangan volume sampah atau peningkatan tingkat daur ulang di Kota Kendari.
+
 ## Pernyataan Penggunaan AI
 
 AI generatif digunakan sebagai alat bantu dalam proses pembelajaran, penyusunan kode, penjelasan algoritma, dokumentasi, dan perbaikan kesalahan program. Pengembangan, pengujian, serta pemahaman sistem dilakukan oleh penulis.
