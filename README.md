@@ -1,124 +1,61 @@
 # ♻️ Sistem Klasifikasi Sampah Daur Ulang
 
-**Bank Sampah Kota Kendari**
+Prototipe pendukung pemilahan untuk Bank Sampah Kota Kendari: klasifikasi foto sampah dengan SVM/Random Forest, lalu rekomendasi dengan Forward Chaining dan Certainty Factor.
 
-## Deskripsi Proyek
+**Demo:** https://klasifikasi-sampah-bank-sampah-kendari-5jre3yjfzp574jndkakzxf.streamlit.app/
 
-Proyek ini merupakan prototipe sistem klasifikasi gambar sampah daur ulang yang dikembangkan untuk membantu mengenali jenis sampah berdasarkan citra digital.
+## Alur Sistem
 
-Sistem menggunakan dua algoritma Machine Learning, yaitu **Support Vector Machine (SVM)** dan **Random Forest**. Proyek ini juga dilengkapi prototipe sistem pakar menggunakan metode Forward Chaining dan Certainty Factor.
+Foto → fitur MobileNetV3-Large (pretrained ImageNet) → SVM → jenis sampah dan probabilitas → ditambah kondisi dari pengguna → 23 aturan IF–THEN (Forward Chaining + CF) → rekomendasi.
 
-## Demo Aplikasi
+Kategori: Cardboard, Glass, Metal, Paper, Plastic.
 
-Aplikasi dapat diakses melalui Streamlit Community Cloud:
+## Hasil pada Data Uji (196 gambar)
 
-**[Buka Aplikasi Klasifikasi Sampah](https://klasifikasi-sampah-bank-sampah-kendari-5jre3yjfzp574jndkakzxf.streamlit.app/)**
+| Model | Accuracy | Macro Precision | Macro Recall | Macro F1 |
+|---|---:|---:|---:|---:|
+| SVM + MobileNetV3 (model utama) | 74,49% | 73,05% | 62,38% | 66,15% |
+| Random Forest + MobileNetV3 | 72,45% | 67,93% | 47,37% | 50,46% |
+| SVM + HOG dan warna | 52,55% | 21,21% | 27,94% | 23,84% |
+| Random Forest + HOG dan warna | 52,04% | 21,86% | 25,67% | 22,02% |
 
-## Kategori Sampah
-
-Sistem mengklasifikasikan lima kategori sampah:
-
-- Cardboard
-- Glass
-- Metal
-- Paper
-- Plastic
-
-## Metode yang Digunakan
-
-- **SVM:** Algoritma klasifikasi berbasis Support Vector Machine.
-- **Random Forest:** Algoritma klasifikasi menggunakan kumpulan decision tree.
-- **HOG:** Ekstraksi fitur bentuk dan tekstur gambar.
-- **Color Histogram:** Ekstraksi fitur warna.
-- **Forward Chaining:** Penarikan kesimpulan berdasarkan aturan.
-- **Certainty Factor:** Perhitungan nilai keyakinan berdasarkan bobot masukan.
+Validasi silang 5-fold SVM + MobileNetV3: accuracy 77,46%, macro F1 69,56%.
 
 ## Dataset
 
-Dataset yang digunakan:
+João Alves (2026), *Recyclable Waste Image Dataset*, Mendeley Data, V1. https://doi.org/10.17632/h5pxbsdz4m.1 (CC BY 4.0).
 
-João Alves (2026), *Recyclable Waste Image Dataset*, Mendeley Data, Version 1.
+Setelah duplikat identik dibuang: 781 data latih dan 196 data uji (977 gambar).
 
-- Sumber: https://data.mendeley.com/datasets/h5pxbsdz4m/1
-- DOI: 10.17632/h5pxbsdz4m.1
-- Lisensi: CC BY 4.0
+## Struktur
 
-Dataset terdiri dari lima kategori gambar sampah yang dibagi menjadi data latih dan data uji.
+- `app.py`: aplikasi Streamlit
+- `sistem_pakar.py`: aturan, Forward Chaining, dan Certainty Factor
+- `MODEL/`: `svm_cnn.pkl` dan `rf_cnn.pkl`
+- `Training_Klasifikasi_Sampah_v2.ipynb`: eksperimen utama
+- `Training_AI_Klasifikasi_Sampah.ipynb`: eksperimen awal (HOG)
 
-## Teknologi
-
-- Python
-- Google Colab
-- OpenCV
-- Scikit-learn
-- Scikit-image
-- Streamlit
-- NumPy
-- Pandas
-- Joblib
-
-## Struktur Proyek
-
-```text
-klasifikasi-sampah-bank-sampah-kendari/
-├── Training_AI_Klasifikasi_Sampah.ipynb
-├── app.py
-├── README.md
-├── requirements.txt
-├── .gitignore
-├── MODEL/
-│   └── .gitkeep
-└── dokumentasi/
-    ├── README.md
-    ├── halaman_utama.png
-    ├── upload_gambar.png
-    ├── hasil_klasifikasi.png
-    └── aplikasi_online.png
-```
-
-## Model Machine Learning
-
-File model SVM dan Random Forest disimpan di Google Drive karena ukuran file terlalu besar untuk diunggah langsung ke repository GitHub.
-
-Aplikasi akan mengunduh kedua model secara otomatis ketika dijalankan.
-
-## Menjalankan Aplikasi
-
-Instal library yang diperlukan:
+## Menjalankan
 
 ```bash
 pip install -r requirements.txt
-```
-
-Jalankan aplikasi:
-
-```bash
 streamlit run app.py
 ```
 
-Model akan diunduh secara otomatis dari Google Drive ketika aplikasi dijalankan.
+## Keterbatasan, Etika, dan Privasi
 
-## Tujuan
+- Dataset bukan dari Kendari, sehingga performa pada sampah setempat belum teruji.
+- Kelas tidak seimbang; kinerja Glass masih rendah (recall 0,40).
+- Bobot CF adalah asumsi awal dan belum divalidasi pakar.
+- Salah prediksi dimitigasi dengan peringatan saat model ragu dan koreksi manual.
+- Aplikasi tidak menyimpan foto. Hindari mengunggah wajah atau data pribadi.
 
-Mengembangkan prototipe sistem klasifikasi sampah daur ulang berbasis citra digital sebagai pendukung pengenalan jenis sampah pada konteks Bank Sampah Kota Kendari.
+## SDGs
 
-## Kontribusi terhadap Sustainable Development Goals (SDGs)
-
-Proyek ini memiliki keterkaitan dengan dua tujuan Sustainable Development Goals (SDGs), yaitu:
-
-- **SDG 11: Kota dan Permukiman yang Berkelanjutan (Sustainable Cities and Communities)**  
-  Proyek ini mendukung upaya pengelolaan sampah perkotaan melalui pengembangan prototipe sistem yang membantu proses identifikasi awal sampah daur ulang berdasarkan citra digital.
-
-- **SDG 12: Konsumsi dan Produksi yang Bertanggung Jawab (Responsible Consumption and Production)**  
-  Proyek ini mendukung proses pemilahan material berdasarkan kategori sampah sehingga dapat membantu memberikan informasi awal mengenai bahan yang berpotensi didaur ulang.
-
-Kontribusi tersebut masih berada pada tahap pengembangan prototipe sistem dan belum menunjukkan dampak langsung terhadap pengurangan volume sampah atau peningkatan tingkat daur ulang di Kota Kendari.
+Terkait SDG 11 (Kota dan Permukiman Berkelanjutan) dan SDG 12 (Konsumsi dan Produksi Bertanggung Jawab). Dampak nyatanya belum diukur.
 
 ## Pernyataan Penggunaan AI
 
-AI generatif digunakan sebagai alat bantu dalam proses pembelajaran, penyusunan kode, penjelasan algoritma, dokumentasi, dan perbaikan kesalahan program. Pengembangan, pengujian, serta pemahaman sistem dilakukan oleh penulis.
-
----
-
-**Proyek UAS Kecerdasan Buatan**  
-**Bank Sampah Kota Kendari**
+- **Alat:** AI generatif, termasuk Claude (Anthropic).
+- **Bagian yang dibantu:** kode notebook dan aplikasi, aturan sistem pakar beserta bobot CF awal, dokumentasi, dan perbaikan kesalahan.
+- **Cara memeriksa:** notebook dijalankan ulang oleh penulis di Google Colab, angka dicocokkan dengan keluaran kode, dan aplikasi diuji langsung.
