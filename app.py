@@ -1,252 +1,74 @@
-
-import os
-import cv2
 import joblib
-import gdown
-import numpy as np
+import pandas as pd
 import streamlit as st
-from skimage.feature import hog
+import torch
+import torchvision
+from PIL import Image, ImageOps
 
-# ==========================================
-# KONFIGURASI HALAMAN
-# ==========================================
+from sistem_pakar import ATURAN, rekomendasi
 
-st.set_page_config(
-    page_title="Klasifikasi Sampah",
-    page_icon="♻️",
-    layout="centered"
-)
+st.set_page_config(page_title="Klasifikasi Sampah", page_icon="♻️", layout="centered")
 
-# ==========================================
-# DOWNLOAD MODEL
-# ==========================================
 
-folder_model = "MODEL"
-os.makedirs(folder_model, exist_ok=True)
+@st.cache_resource
+def muat_model():
+    bobot = torchvision.models.MobileNet_V3_Large_Weights.IMAGENET1K_V2
+    cnn = torchvision.models.mobilenet_v3_large(weights=bobot)
+    cnn.classifier = torch.nn.Identity()
+    return (cnn.eval(), bobot.transforms(),
+            joblib.load("MODEL/svm_cnn.pkl"), joblib.load("MODEL/rf_cnn.pkl"))
 
-model_files = {
-    "model_svm.pkl": "1v194f8oHDj1NC1uGks4-xKDXop1MndkP",
-    "model_random_forest.pkl": "1TcjOSxXghheFsuYoXTkTR00WBss9ArPU"
-}
 
-for nama_file, file_id in model_files.items():
-
-    path_model = os.path.join(folder_model, nama_file)
-
-    if not os.path.exists(path_model):
-
-        with st.spinner(f"Mengunduh {nama_file}..."):
-
-            hasil = gdown.download(
-                f"https://drive.google.com/uc?id={file_id}",
-                path_model,
-                quiet=False
-            )
-
-            if hasil is None:
-                st.error(f"Gagal mengunduh {nama_file}.")
-                st.stop()
-
-# ==========================================
-# MEMUAT MODEL
-# ==========================================
-
-try:
-
-    model_svm = joblib.load(
-        os.path.join(folder_model, "model_svm.pkl")
-    )
-
-    model_rf = joblib.load(
-        os.path.join(folder_model, "model_random_forest.pkl")
-    )
-
-except Exception as error:
-
-    st.error(f"Gagal memuat model: {error}")
-    st.stop()
-
-# ==========================================
-# EKSTRAKSI FITUR GAMBAR
-# ==========================================
-
-def ekstraksi_fitur_gambar(gambar_bytes):
-
-    gambar_array = np.frombuffer(
-        gambar_bytes,
-        np.uint8
-    )
-
-    gambar = cv2.imdecode(
-        gambar_array,
-        cv2.IMREAD_COLOR
-    )
-
-    if gambar is None:
-        raise ValueError("Gambar tidak dapat dibaca.")
-
-    # Resize gambar
-    gambar = cv2.resize(
-        gambar,
-        (128, 128)
-    )
-
-    # Konversi ke grayscale
-    abu = cv2.cvtColor(
-        gambar,
-        cv2.COLOR_BGR2GRAY
-    )
-
-    # Ekstraksi fitur HOG
-    fitur_hog = hog(
-        abu,
-        orientations=9,
-        pixels_per_cell=(8, 8),
-        cells_per_block=(2, 2),
-        feature_vector=True
-    )
-
-    # Ekstraksi histogram warna
-    fitur_warna = []
-
-    for channel in range(3):
-
-        histogram = cv2.calcHist(
-            [gambar],
-            [channel],
-            None,
-            [32],
-            [0, 256]
-        )
-
-        fitur_warna.extend(
-            histogram.flatten()
-        )
-
-    # Gabungkan seluruh fitur
-    fitur = np.concatenate([
-        fitur_hog,
-        fitur_warna
-    ]).astype(np.float32)
-
-    return fitur.reshape(1, -1)
-
-# ==========================================
-# TAMPILAN APLIKASI
-# ==========================================
+cnn, praproses, svm, rf = muat_model()
 
 st.title("♻️ Sistem Klasifikasi Sampah Daur Ulang")
+st.write("Prototipe pendukung pemilahan untuk Bank Sampah Kota Kendari")
+st.caption("Foto hanya diproses untuk prediksi dan tidak disimpan oleh aplikasi ini. "
+           "Hindari memotret wajah, dokumen, atau data pribadi.")
 
-st.write("Bank Sampah Kota Kendari")
+berkas = st.file_uploader("Unggah foto sampah", type=["jpg", "jpeg", "png"])
+if berkas is None:
+    st.stop()
 
-st.info(
-    "Aplikasi prototipe untuk mengklasifikasikan "
-    "sampah daur ulang menggunakan algoritma "
-    "Support Vector Machine dan Random Forest."
-)
+gambar = ImageOps.exif_transpose(Image.open(berkas)).convert("RGB")
+st.image(gambar, use_container_width=True)
+with torch.no_grad():
+    fitur = cnn(praproses(gambar).unsqueeze(0)).numpy()
 
-# ==========================================
-# UPLOAD GAMBAR
-# ==========================================
+p_svm = svm.predict_proba(fitur)[0]
+p_rf = rf.predict_proba(fitur)[0]
+kategori = str(svm.classes_[p_svm.argmax()])
+cf_model = float(p_svm.max())
 
-file_gambar = st.file_uploader(
-    "Unggah foto sampah",
-    type=["jpg", "jpeg", "png"]
-)
+st.subheader("1. Hasil klasifikasi (SVM)")
+st.success(f"Jenis sampah: {kategori} (probabilitas {cf_model:.1%})")
+if cf_model < 0.6:
+    st.warning("Model ragu. Periksa jenis sampah secara manual.")
+with st.expander("Probabilitas tiap kelas"):
+    st.dataframe(pd.DataFrame({"Kelas": svm.classes_, "SVM": p_svm, "Random Forest": p_rf}),
+                 hide_index=True)
 
-# ==========================================
-# PROSES KLASIFIKASI
-# ==========================================
+pilihan = ["Sesuai hasil model"] + [str(k) for k in svm.classes_]
+koreksi = st.selectbox("Koreksi jenis sampah bila model salah", pilihan)
+if koreksi != pilihan[0]:
+    kategori, cf_model = koreksi, 1.0
 
-if file_gambar is not None:
+st.subheader("2. Kondisi sampah")
+bersih = st.radio("Kebersihan", ["bersih", "kotor"], horizontal=True)
+air = st.radio("Kadar air", ["kering", "basah"], horizontal=True)
+tambahan = st.multiselect("Kondisi tambahan", ["berminyak", "pecah", "berkarat"])
+yakin = st.slider("Seberapa yakin Anda dengan kondisi tersebut?", 0.2, 1.0, 0.8, 0.1)
 
-    gambar_bytes = file_gambar.getvalue()
+hasil = rekomendasi(kategori, cf_model, {k: yakin for k in [bersih, air, *tambahan]})
 
-    st.image(
-        gambar_bytes,
-        caption="Foto yang diunggah",
-        use_container_width=True
-    )
-
-    try:
-
-        with st.spinner("Sedang menganalisis gambar..."):
-
-            # Ekstraksi fitur
-            fitur = ekstraksi_fitur_gambar(
-                gambar_bytes
-            )
-
-            # Prediksi SVM
-            hasil_svm = model_svm.predict(
-                fitur
-            )[0]
-
-            # Prediksi Random Forest
-            hasil_rf = model_rf.predict(
-                fitur
-            )[0]
-
-            # Probabilitas Random Forest
-            probabilitas = model_rf.predict_proba(
-                fitur
-            )[0]
-
-            keyakinan = np.max(probabilitas)
-
-            kelas_model = model_rf.classes_[
-                np.argmax(probabilitas)
-            ]
-
-        # ==================================
-        # HASIL KLASIFIKASI
-        # ==================================
-
-        st.subheader("Hasil Klasifikasi")
-
-        st.success(
-            f"Jenis sampah terprediksi: {kelas_model}"
-        )
-
-        st.write(
-            f"Keyakinan Random Forest: "
-            f"{keyakinan * 100:.2f}%"
-        )
-
-        # ==================================
-        # DIAGNOSTIK MODEL
-        # ==================================
-
-        with st.expander("Lihat hasil analisis model"):
-
-            st.write("Prediksi SVM:", hasil_svm)
-
-            st.write("Prediksi Random Forest:", hasil_rf)
-
-            st.write("Probabilitas setiap kelas:")
-
-            for nama_kelas, nilai in zip(
-                model_rf.classes_,
-                probabilitas
-            ):
-
-                st.write(
-                    f"{nama_kelas}: {nilai * 100:.2f}%"
-                )
-
-    except Exception as error:
-
-        st.error(
-            f"Terjadi kesalahan saat memproses gambar: {error}"
-        )
-
-# ==========================================
-# INFORMASI APLIKASI
-# ==========================================
-
-st.divider()
-
-st.caption(
-    "Sistem Klasifikasi Sampah Daur Ulang "
-    "| Bank Sampah Kota Kendari"
-)
+st.subheader("3. Rekomendasi (Forward Chaining + CF)")
+st.info(f"{hasil['saran']}\n\nCF: {hasil['cf']:.3f}")
+with st.expander("Jejak penalaran"):
+    for kode, premis, kesimpulan, cf, total in hasil["jejak"]:
+        st.write(f"**{kode}**: IF {' AND '.join(premis)} THEN {kesimpulan} "
+                 f"(CF {cf}, gabungan {total})")
+with st.expander("Basis aturan"):
+    st.dataframe(pd.DataFrame(
+        [(k, " AND ".join(p), h, cf) for k, p, h, cf in ATURAN],
+        columns=["Kode", "IF", "THEN", "CF"]), hide_index=True)
+st.caption("Bobot CF adalah asumsi awal dan belum divalidasi pakar.")
